@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Premium Online Retail Store with real-time order tracking and geolocation-based shipping">
+    <title>RetailVault — Premium Online Store</title>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ─── Navigation ─── -->
+<nav class="navbar">
+    <div class="navbar-brand"><span class="icon">🛍️</span> RetailVault</div>
+    <div class="nav-links">
+        <button class="nav-link active" data-page="products" id="nav-products">🏪 Products</button>
+        <button class="nav-link" data-page="orders" id="nav-orders">📦 Orders</button>
+        <button class="nav-link" data-page="tracking" id="nav-tracking">🔍 Track Order</button>
+        <button class="nav-link" data-page="inventory" id="nav-inventory">📊 Inventory</button>
+        <button class="nav-link" data-page="geolocation" id="nav-geo">📍 Location</button>
+    </div>
+    <div class="nav-actions">
+        <div class="location-badge" id="location-badge" style="display:none">📍 <span id="location-text"></span></div>
+        <button class="cart-btn" id="cart-toggle">🛒 Cart <span class="cart-badge" id="cart-count">0</span></button>
+        <!-- Auth buttons -->
+        <div id="auth-area">
+            <button class="btn btn-primary btn-sm" id="login-btn" style="width:auto;padding:6px 16px" onclick="openAuthModal('login')">🔐 Login</button>
+        </div>
+        <div id="user-area" style="display:none">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div class="user-avatar" id="user-avatar">A</div>
+                <span id="user-name-display" style="font-size:0.85rem;font-weight:600;color:var(--text-primary)"></span>
+                <button class="btn btn-secondary btn-sm" style="width:auto;padding:4px 10px;font-size:0.75rem" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ─── Products Page ─── -->
+<main class="main-content">
+<section class="page active" id="page-products">
+    <div class="section-header">
+        <h1 class="section-title">🏪 <span class="highlight">Product Catalog</span></h1>
+    </div>
+    <div class="filters-bar">
+        <button class="filter-chip active" data-category="all">All</button>
+        <div id="category-filters" style="display:contents"></div>
+        <input type="text" class="search-box" id="product-search" placeholder="🔍 Search products...">
+    </div>
+    <div class="product-grid" id="product-grid"></div>
+    <div class="pagination" id="product-pagination"></div>
+</section>
+
+<!-- ─── Orders Page ─── -->
+<section class="page" id="page-orders">
+    <div class="section-header">
+        <h1 class="section-title">📦 <span class="highlight">My Order History</span></h1>
+    </div>
+    <div class="stats-grid" id="order-stats"></div>
+    <div class="table-container"><table><thead><tr>
+        <th>Order #</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th>Action</th>
+    </tr></thead><tbody id="orders-tbody"></tbody></table></div>
+    <div class="pagination" id="orders-pagination"></div>
+</section>
+
+<!-- ─── Order Tracking Page ─── -->
+<section class="page" id="page-tracking">
+    <div class="section-header">
+        <h1 class="section-title">🔍 <span class="highlight">Track Your Order</span></h1>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:2rem;max-width:500px">
+        <input type="number" id="track-order-id" class="search-box" placeholder="Enter Order ID..." min="1">
+        <button class="btn btn-primary" style="width:auto;white-space:nowrap" onclick="trackOrder()">Track</button>
+    </div>
+    <div id="tracking-result"></div>
+</section>
+
+<!-- ─── Inventory Page ─── -->
+<section class="page" id="page-inventory">
+    <div class="section-header">
+        <h1 class="section-title">📊 <span class="highlight">Inventory Dashboard</span></h1>
+    </div>
+    <div class="stats-grid" id="inventory-stats"></div>
+    <h2 style="font-size:1.2rem;margin-bottom:1rem">⚠️ Low Stock Alerts</h2>
+    <div class="table-container"><table><thead><tr>
+        <th>Product</th><th>SKU</th><th>Category</th><th>Stock</th><th>Threshold</th><th>Status</th>
+    </tr></thead><tbody id="lowstock-tbody"></tbody></table></div>
+</section>
+
+<!-- ─── Geolocation Page ─── -->
+<section class="page" id="page-geolocation">
+    <div class="section-header">
+        <h1 class="section-title">📍 <span class="highlight">Shipping Zone Detection</span></h1>
+    </div>
+    <div class="geo-card">
+        <div class="icon">🌍</div>
+        <h2>Detect Your Shipping Zone</h2>
+        <p style="color:var(--text-muted);margin:0.75rem 0 1.5rem">We use your browser's geolocation to find the nearest warehouse and estimate delivery time.</p>
+        <button class="btn btn-primary" id="detect-location-btn" onclick="detectLocation()">📍 Detect My Location</button>
+        <div id="geo-result" style="display:none"></div>
+        <!-- Map Container -->
+        <div id="map" style="height: 300px; width: 100%; border-radius: 8px; margin-top: 1.5rem; display: none; z-index: 1;"></div>
+    </div>
+</section>
+</main>
+
+<!-- ─── Cart Sidebar ─── -->
+<div class="cart-overlay" id="cart-overlay"></div>
+<aside class="cart-sidebar" id="cart-sidebar">
+    <div class="cart-header"><h2>🛒 Shopping Cart</h2><button class="cart-close" id="cart-close">&times;</button></div>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="cart-footer">
+        <div class="cart-total"><span>Total</span><span class="amount" id="cart-total-amount">₹0</span></div>
+        <button class="btn btn-primary" id="checkout-btn" onclick="openCheckout()">Proceed to Checkout</button>
+    </div>
+</aside>
+
+<!-- ─── Checkout Modal ─── -->
+<div class="modal-overlay" id="checkout-modal">
+    <div class="modal">
+        <h2>🛒 Checkout</h2>
+        <div class="form-group">
+            <label>Delivery Address</label>
+            <select id="checkout-address"></select>
+        </div>
+        <div id="checkout-summary"></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeCheckout()">Cancel</button>
+            <button class="btn btn-primary" onclick="placeOrder()">Place Order</button>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Auth Modal (Login / Register) ─── -->
+<div class="modal-overlay" id="auth-modal">
+    <div class="modal" style="max-width:440px">
+        <div id="auth-login-form">
+            <h2>🔐 Welcome Back</h2>
+            <p style="color:var(--text-muted);margin-bottom:1.5rem">Sign in to your RetailVault account</p>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="login-email" placeholder="you@example.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="login-password" placeholder="Enter password">
+            </div>
+            <div id="login-error" style="color:var(--danger);font-size:0.85rem;margin-bottom:1rem;display:none"></div>
+            <button class="btn btn-primary" onclick="doLogin()">Sign In</button>
+            <p style="text-align:center;margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
+                Don't have an account? <a href="#" onclick="switchAuthTab('register')" style="color:var(--accent-light);text-decoration:none">Register</a>
+            </p>
+            <div style="margin-top:1rem;padding:1rem;background:var(--bg-glass);border-radius:8px;font-size:0.8rem;color:var(--text-muted)">
+                <strong>Demo Login:</strong> any customer email + password <code style="color:var(--accent-light)">password123</code><br>
+                e.g. <code style="color:var(--accent-light)">aarav.sharma@email.com</code>
+            </div>
+        </div>
+        <div id="auth-register-form" style="display:none">
+            <h2>🚀 Create Account</h2>
+            <p style="color:var(--text-muted);margin-bottom:1.5rem">Join RetailVault today</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="form-group"><label>First Name</label><input type="text" id="reg-first-name" placeholder="Aarav"></div>
+                <div class="form-group"><label>Last Name</label><input type="text" id="reg-last-name" placeholder="Sharma"></div>
+            </div>
+            <div class="form-group"><label>Email</label><input type="email" id="reg-email" placeholder="you@example.com"></div>
+            <div class="form-group"><label>Phone</label><input type="tel" id="reg-phone" placeholder="+91-9876543210"></div>
+            <div class="form-group"><label>Password</label><input type="password" id="reg-password" placeholder="Create a password"></div>
+            <div id="register-error" style="color:var(--danger);font-size:0.85rem;margin-bottom:1rem;display:none"></div>
+            <button class="btn btn-primary" onclick="doRegister()">Create Account</button>
+            <p style="text-align:center;margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
+                Already have an account? <a href="#" onclick="switchAuthTab('login')" style="color:var(--accent-light);text-decoration:none">Sign In</a>
+            </p>
+        </div>
+        <button class="cart-close" onclick="closeAuthModal()" style="position:absolute;top:16px;right:20px">&times;</button>
+    </div>
+</div>
+
+<!-- ─── Toast Container ─── -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
